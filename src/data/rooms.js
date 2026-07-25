@@ -304,22 +304,25 @@ export function filterRooms(checkIn, checkOut, { guests, roomPreference } = {}) 
 
   if (roomPreference) {
     const pref = String(roomPreference).toLowerCase();
+    const tokens = pref.split(/[\s,/|-]+/).filter((t) => t.length > 2);
     const scored = rooms.map((r) => {
       const hay = `${r.name} ${r.roomType} ${r.description} ${r.amenities.map((a) => a.name).join(" ")}`.toLowerCase();
       let score = 0;
-      if (hay.includes(pref)) score += 3;
-      if (pref.includes("ocean") && hay.includes("ocean")) score += 5;
-      if (pref.includes("suite") && hay.includes("suite")) score += 5;
-      if (pref.includes("deluxe") && hay.includes("deluxe")) score += 5;
-      if (pref.includes("standard") && hay.includes("standard")) score += 5;
-      if (pref.includes("cheap") || pref.includes("budget")) score += 100 - r.pricing.nightlyRate / 10;
-      if (pref.includes("luxury") || pref.includes("premium")) score += r.pricing.nightlyRate / 50;
+      if (hay.includes(pref)) score += 5;
+      for (const t of tokens) {
+        if (hay.includes(t)) score += 3;
+      }
+      if (pref.includes("ocean") && hay.includes("ocean")) score += 8;
+      if (pref.includes("suite") && hay.includes("suite")) score += 8;
+      if (pref.includes("deluxe") && hay.includes("deluxe")) score += 6;
+      if (pref.includes("standard") && hay.includes("standard")) score += 4;
+      if (pref.includes("cheap") || pref.includes("budget")) score += 50 - r.pricing.nightlyRate / 10;
+      if (pref.includes("luxury") || pref.includes("premium")) score += r.pricing.nightlyRate / 40;
       return { r, score };
     });
-    scored.sort((a, b) => b.score - a.score);
-    if (scored.some((s) => s.score > 0)) {
-      rooms = scored.filter((s) => s.score > 0).map((s) => s.r);
-    }
+    // Prefer matches first; keep others so sold-out preferred types still leave options
+    scored.sort((a, b) => b.score - a.score || a.r.pricing.nightlyRate - b.r.pricing.nightlyRate);
+    rooms = scored.map((s) => s.r);
   }
 
   return { ...payload, rooms };
