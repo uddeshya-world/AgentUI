@@ -59,9 +59,9 @@ Discover Agent Card → BookRoom → A2UI room selection → confirmation
 ### Out of scope (V1)
 
 - Real payments, PMS, or reservations backend  
-- OAuth / production auth providers  
+- OAuth / production auth providers (demo uses Google API key for Gemini only)  
 - Multi-hotel or multi-property  
-- LLM-generated A2UI (use deterministic template generators)  
+- Free-form LLM-authored arbitrary UI (A2UI surfaces stay template-generated for reliability)  
 - Streaming A2A  
 - Official Google Lit/Flutter A2UI SDK integration  
 - Full A2UI catalog beyond the booking flow subset  
@@ -92,10 +92,13 @@ Single deployable Node.js (v20+) Express app: static marketing UI and protocol s
 ```
 lumina-stay/
 ├── package.json
+├── .env.example                  # GOOGLE_API_KEY= (no real secrets)
 ├── src/
 │   ├── server.js                 # Express app entry
 │   ├── data/
 │   │   └── rooms.js              # Mock inventory
+│   ├── services/
+│   │   └── gemini.js             # Google Gemini client (NL → params)
 │   ├── routes/
 │   │   ├── availability.js       # Traditional REST
 │   │   └── a2a.js                # A2A JSON-RPC handling
@@ -104,7 +107,7 @@ lumina-stay/
 │   ├── a2ui/
 │   │   └── generators.js         # A2UI message builders
 │   └── middleware/
-│       └── security.js           # Demo API key on POST /a2a
+│       └── security.js           # Optional request guards
 ├── public/
 │   ├── index.html                # Landing + visualizer
 │   ├── styles.css
@@ -178,8 +181,9 @@ lumina-stay/
 **Security (demo-grade)**
 
 - Agent Card is public (discovery must not require auth).  
-- Optional `apiKey` security scheme documented for `POST /a2a`.  
-- Demo may accept a simple header `X-API-Key` when `LUMINA_API_KEY` is set; if unset, `/a2a` remains open for the public demo.
+- Optional `apiKey` security scheme may be documented on the Agent Card for demo completeness.  
+- **Google API key** (`GOOGLE_API_KEY`) is used server-side for **Gemini** (natural-language intent), never exposed to the browser.  
+- Public demo endpoints (`/availability`, Agent Card, structured `POST /a2a` with explicit dates) remain callable without a client-supplied key.
 
 ### 4.2 Traditional REST (“Before”)
 
@@ -241,10 +245,18 @@ lumina-stay/
 
 - JSON-RPC-style success envelope  
 - Artifacts / parts include:
-  - Short text summary (optional)  
+  - Short text summary (optional; may be Gemini-assisted when a natural-language prompt is provided)  
   - A2UI message sequence (array of messages)
 
-**No LLM:** All A2UI is produced by deterministic generators in `src/a2ui/generators.js` hydrated from mock inventory.
+**LLM policy (Google Gemini + deterministic A2UI)**
+
+| Concern | Approach |
+|---------|----------|
+| A2UI surfaces | Always produced by deterministic generators in `src/a2ui/generators.js` from mock inventory (schema-stable, DevTools-inspectable) |
+| Natural language | When the client sends a free-text prompt (visualizer example chips / chat box), server calls **Gemini** with `GOOGLE_API_KEY` to extract structured params (`checkIn`, `checkOut`, `guests`, `roomPreference`) |
+| Fallback | If `GOOGLE_API_KEY` is missing or Gemini fails, structured date controls still work; NL path returns a clear error |
+
+This keeps Option A reliability (no free-form hallucinated component trees) while using a real Google API key for the “agent understands me” moment.
 
 ### 4.4 A2UI message fidelity (v0.9-shaped)
 
@@ -393,13 +405,54 @@ CORS: enabled for demo (public read + visualizer calls).
 
 ---
 
-## 8. Security (demo)
+## 8. Secrets & Google API key
 
-- No secrets in client for happy path when `LUMINA_API_KEY` unset  
-- If key set, require `X-API-Key` on `POST /a2a` only  
+### 8.1 Environment variables
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `GOOGLE_API_KEY` | Recommended (required for NL agent prompts) | Gemini API key; server-side only |
+| `GEMINI_API_KEY` | Optional alias | If set and `GOOGLE_API_KEY` unset, use this |
+| `GEMINI_MODEL` | Optional | Default e.g. `gemini-2.0-flash` |
+| `PORT` | Optional | Server port (default `3000`) |
+| `PUBLIC_BASE_URL` | Optional | Absolute origin for Agent Card `url` fields when deployed |
+
+**Never** commit keys. Load from `.env` (gitignored) or host secrets.
+
+### 8.2 Obtaining the key with Google Cloud CLI
+
+Target developer machine already has `gcloud` (project example: active GCP project). Documented setup:
+
+```bash
+# 1. Auth + project
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+
+# 2. Enable Generative Language API (Gemini)
+gcloud services enable generativelanguage.googleapis.com
+
+# 3. Create an API key (restrict it in Cloud Console to Generative Language API)
+gcloud services api-keys create --display-name="Lumina Stay Gemini" --format="json"
+```
+
+Copy the returned key into `.env`:
+
+```env
+GOOGLE_API_KEY=AIza...
+GEMINI_MODEL=gemini-2.0-flash
+```
+
+Alternative: create a key in [Google AI Studio](https://aistudio.google.com/apikey) and export the same `GOOGLE_API_KEY`.
+
+**Key restriction (recommended):** In Google Cloud Console → APIs & Services → Credentials, restrict the key to **Generative Language API** and (when possible) HTTP referrers / IP for production hosts. The demo server holds the key; the browser never receives it.
+
+### 8.3 Runtime security
+
+- Gemini calls only from Node server (`src/services/gemini.js` or equivalent)  
 - No executable code in A2UI (declarative components only)  
 - Sanitize any user-reflected strings in generated surfaces  
 - README states this is a demonstration, not a production booking system  
+- `.env` and `.env.*` in `.gitignore`
 
 ---
 
@@ -423,11 +476,13 @@ Optional: small Node test script asserting Agent Card keys and A2UI message kind
 
 | Phase | Work |
 |-------|------|
+| 0 | Google API key via `gcloud` (enable API, create key, `.env`) |
 | 1 | Scaffold Express, rooms mock, `/availability`, `/health`, CORS |
 | 2 | Agent Card route + `POST /a2a` + BookRoom + A2UI generators |
+| 2b | Gemini client: NL prompt → structured booking params (`GOOGLE_API_KEY`) |
 | 3 | Lightweight A2UI renderer (catalog subset) |
-| 4 | Landing page + dual-pane visualizer + choreography |
-| 5 | Polish, reduced-motion, mobile, README, deploy |
+| 4 | Landing page + dual-pane visualizer + choreography (+ example NL prompts) |
+| 5 | Polish, reduced-motion, mobile, README (gcloud setup), deploy |
 | 6 | Screenshots / 30–60s demo script for LinkedIn/X (content, not code) |
 
 ---
@@ -461,6 +516,8 @@ README must state:
 | Confirmation | Mock id `LUM-` + short alphanumeric |
 | CTA link | `mailto:` placeholder configurable in HTML/env |
 | Hosting | Prefer Railway or Fly for long-running Node; Vercel if serverless-adapted |
+| LLM provider | Google Gemini via `GOOGLE_API_KEY` (gcloud or AI Studio) |
+| NL without key | Structured date UI still works; NL prompts show setup hint |
 
 ---
 
