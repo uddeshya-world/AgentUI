@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" fill="none">
+  <rect width="640" height="400" fill="#0B1F2A"/>
+  <rect x="40" y="50" width="560" height="300" rx="8" fill="#1A3344"/>
+  <rect x="60" y="70" width="300" height="200" rx="4" fill="#243D4F"/>
+  <rect x="400" y="90" width="160" height="220" rx="4" fill="#C4A574" opacity="0.4"/>
+  <path d="M60 270 H360" stroke="#3DDC97" stroke-width="2" opacity="0.5"/>
+  <text x="80" y="320" fill="#E8EEF2" font-family="Georgia, serif" font-size="28">Deluxe Ember</text>
+  <text x="80" y="350" fill="#C4A574" font-family="system-ui" font-size="14">PRIVATE BALCONY</text>
+</svg>

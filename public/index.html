@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lumina Stay — Agent-Native Hotel Demo</title>
+    <meta
+      name="description"
+      content="Stop waiting for people. Start making your business discoverable to agents. Live Before vs After demo of A2A + A2UI for boutique hotel booking."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <nav class="site-nav" aria-label="Primary">
+      <a class="brand" href="/">
+        <i class="brand-mark" aria-hidden="true"></i>
+        Lumina Stay
+        <span>Agent demo</span>
+      </a>
+      <div class="nav-links">
+        <a href="#visualizer">Live demo</a>
+        <a href="#why">Why it matters</a>
+        <a href="#discovery">Discovery</a>
+        <a class="btn btn-primary btn-sm" href="#audit">Book an audit</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <p class="eyebrow">Agent economy · Hospitality</p>
+      <h1>Stop waiting for people. Start making your business discoverable to agents.</h1>
+      <p class="hero-lead">
+        Lumina Stay is a boutique hotel that speaks
+        <strong>A2A</strong> for discovery and <strong>A2UI</strong> for transactions —
+        so autonomous agents (and their users) prefer you over a wall of JSON.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-champagne" href="#visualizer">Run the live comparison</a>
+        <a class="btn btn-ghost" href="/.well-known/agent-card.json" target="_blank" rel="noopener"
+          >View Agent Card</a
+        >
+      </div>
+      <div class="hero-meta">
+        <div>
+          <strong>Before</strong>
+          Raw REST · agent fatigue
+        </div>
+        <div>
+          <strong>After</strong>
+          Agent Card · interactive A2UI
+        </div>
+        <div>
+          <strong>Stack</strong>
+          A2A + A2UI · Gemini NL
+        </div>
+      </div>
+    </header>
+
+    <section class="visualizer-section" id="visualizer" aria-labelledby="lens-title">
+      <div class="lens-shell">
+        <div class="lens-header">
+          <div>
+            <h2 id="lens-title">Protocol Lens</h2>
+            <p>Same stay request. Two responses. Watch the agent-native path light up.</p>
+          </div>
+        </div>
+
+        <div class="lens-controls">
+          <div class="field">
+            <label for="checkIn">Check-in</label>
+            <input type="date" id="checkIn" />
+          </div>
+          <div class="field">
+            <label for="checkOut">Check-out</label>
+            <input type="date" id="checkOut" />
+          </div>
+          <div class="field">
+            <label for="guests">Guests</label>
+            <input type="number" id="guests" min="1" max="4" value="2" />
+          </div>
+          <button type="button" class="btn btn-champagne" id="runComparison">Run comparison</button>
+          <div class="nl-row">
+            <div class="field" style="flex: 1; min-width: 200px">
+              <label for="nlPrompt">Agent prompt (Gemini)</label>
+              <input
+                class="nl-input"
+                type="text"
+                id="nlPrompt"
+                placeholder="Ocean view this weekend for 2"
+                autocomplete="off"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" id="runPrompt">Ask agent</button>
+          </div>
+        </div>
+
+        <div class="chip-row" aria-label="Example prompts">
+          <button type="button" class="chip" data-prompt="Ocean view this weekend for 2">
+            Ocean view this weekend
+          </button>
+          <button type="button" class="chip" data-prompt="Book a suite next Friday for 2 nights">
+            Suite next Friday
+          </button>
+          <button type="button" class="chip" data-prompt="Cheapest room for 2 adults mid next week">
+            Budget mid-week
+          </button>
+        </div>
+
+        <div class="lens-panes">
+          <article class="pane pane-before" aria-label="Traditional REST response">
+            <div class="pane-bar">
+              <span>Before · REST /availability</span>
+              <span class="pane-status" id="beforeStatus">idle</span>
+            </div>
+            <div class="pane-body">
+              <pre class="json-view" id="beforeJson">// Click “Run comparison” to fetch dense JSON
+// Agents must parse, filter, and re-ask the human for every missing field.</pre>
+            </div>
+          </article>
+
+          <article class="pane pane-after" id="afterPane" aria-label="Agent-native A2UI response">
+            <div class="pane-bar">
+              <span>After · A2A + A2UI</span>
+              <span class="pane-status" id="afterStatus">idle</span>
+            </div>
+            <div class="pane-body">
+              <div class="agent-timeline" id="timeline" aria-live="polite">
+                <div class="step" data-step="discover"><span class="dot"></span><span>Discover Agent Card</span></div>
+                <div class="step" data-step="invoke"><span class="dot"></span><span>Invoke BookRoom</span></div>
+                <div class="step" data-step="render"><span class="dot"></span><span>Render A2UI surface</span></div>
+                <div class="step" data-step="interact"><span class="dot"></span><span>Human selects · confirm</span></div>
+              </div>
+              <div id="a2uiError" hidden class="error-banner"></div>
+              <div class="a2ui-mount" id="a2uiMount">
+                <p class="loading-pulse">Waiting for agent surface…</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="why">
+      <h2>Why agents will skip REST-only businesses</h2>
+      <p class="section-lead">
+        Discovery without an Agent Card is trial-and-error. Transactions without A2UI dump parsing
+        work onto the agent — and fatigue onto the human. The preferred supplier is the one that
+        is <em>easy to find</em> and <em>pleasant to complete</em>.
+      </p>
+      <div class="compare-grid">
+        <div class="compare-card before">
+          <h3>Standard API</h3>
+          <ul>
+            <li>Hard to discover reliably</li>
+            <li>Passive JSON — all UX rebuilt by the agent</li>
+            <li>Multi-turn text for dates, rooms, confirm</li>
+            <li>Brand disappears into chatbot soup</li>
+          </ul>
+        </div>
+        <div class="compare-card after">
+          <h3>Agent-native</h3>
+          <ul>
+            <li><code class="code-inline">/.well-known/agent-card.json</code> discovery</li>
+            <li>Capabilities declared up front</li>
+            <li>A2UI cards, carousels, date controls</li>
+            <li>Your business logic shapes the UI agents render</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="discovery">
+      <h2>How discovery works</h2>
+      <p class="section-lead">
+        An external agent fetches Lumina’s Agent Card, learns the <strong>BookRoom</strong> skill,
+        calls <code class="code-inline">POST /a2a</code>, and receives A2UI JSON — not a spreadsheet of rates.
+      </p>
+      <div class="steps">
+        <div class="step-card">
+          <div class="step-num">01</div>
+          <div>
+            <h3>Agent Card</h3>
+            <p>
+              Published at <code class="code-inline">/.well-known/agent-card.json</code> with skills,
+              input/output modes, and the service URL.
+            </p>
+          </div>
+        </div>
+        <div class="step-card">
+          <div class="step-num">02</div>
+          <div>
+            <h3>BookRoom skill</h3>
+            <p>
+              Structured dates or natural language (Gemini extracts intent). Mock inventory stays
+              deterministic.
+            </p>
+          </div>
+        </div>
+        <div class="step-card">
+          <div class="step-num">03</div>
+          <div>
+            <h3>A2UI surfaces</h3>
+            <p>
+              <code class="code-inline">createSurface</code>,
+              <code class="code-inline">updateComponents</code>,
+              <code class="code-inline">updateDataModel</code> — v0.9-shaped messages your host app
+              can render natively.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="audit">
+      <div class="cta-band">
+        <h2>Make your business Agent-Ready</h2>
+        <p>
+          This demo is the playbook: discovery, transaction UX, and a story your board will
+          understand. Book an Agent-Ready audit for your product surface.
+        </p>
+        <a
+          class="btn btn-champagne"
+          href="mailto:hello@agentready.demo?subject=Agent-Ready%20Audit%20%7C%20Lumina%20Stay%20demo"
+          >Book an Agent-Ready Audit</a
+        >
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>
+        <strong>Lumina Stay</strong> is a public demonstration. Inventory is mock data; no real
+        reservations or payments. A2UI is rendered by a lightweight custom catalog mapper (not the
+        official Lit/Flutter SDK) so the marketing surface stays fast — payloads remain
+        inspectable A2UI v0.9-shaped JSON.
+      </p>
+      <p>
+        Gemini natural-language parsing uses a server-side <code class="code-inline">GOOGLE_API_KEY</code>.
+        See the README for <code class="code-inline">gcloud</code> setup.
+      </p>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

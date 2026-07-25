@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" fill="none">
+  <rect width="640" height="400" fill="#0B1F2A"/>
+  <rect x="0" y="200" width="640" height="200" fill="#0E4D6B" opacity="0.5"/>
+  <path d="M0 220 Q160 180 320 220 T640 220 V400 H0 Z" fill="#1A6B8A" opacity="0.4"/>
+  <rect x="80" y="80" width="480" height="160" rx="6" fill="#1A3344"/>
+  <rect x="100" y="100" width="440" height="100" rx="4" fill="#2A5A6E"/>
+  <text x="100" y="320" fill="#E8EEF2" font-family="Georgia, serif" font-size="28">Ocean View Pavilion</text>
+  <text x="100" y="355" fill="#3DDC97" font-family="system-ui" font-size="14">WATERFRONT</text>
+</svg>
