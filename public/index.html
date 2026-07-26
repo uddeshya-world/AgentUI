@@ -14,11 +14,29 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Project-site base path for GitHub Pages (e.g. /AgentUI); empty on localhost root.
+      (function () {
+        var host = location.hostname;
+        var parts = location.pathname.split("/").filter(Boolean);
+        var base = "";
+        if (host.endsWith("github.io") && parts.length) {
+          base = "/" + parts[0];
+        }
+        window.LUMINA_BASE = base;
+        window.LUMINA_STATIC = host.endsWith("github.io") || location.protocol === "file:";
+        if (base) {
+          var b = document.createElement("base");
+          b.href = base + "/";
+          document.head.insertBefore(b, document.head.firstChild);
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <nav class="site-nav" aria-label="Primary">
-      <a class="brand" href="/">
+      <a class="brand" href="./">
         <i class="brand-mark" aria-hidden="true"></i>
         Lumina Stay
         <span>Agent demo</span>
@@ -41,7 +59,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-champagne" href="#visualizer">Run the live comparison</a>
-        <a class="btn btn-ghost" href="/.well-known/agent-card.json" target="_blank" rel="noopener"
+        <a class="btn btn-ghost" href=".well-known/agent-card.json" target="_blank" rel="noopener"
           >View Agent Card</a
         >
       </div>
@@ -244,6 +262,6 @@
       </p>
     </footer>
 
-    <script type="module" src="/app.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>

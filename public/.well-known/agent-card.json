@@ -1,0 +1,45 @@
+{
+  "name": "Lumina Stay Booking Agent",
+  "description": "Boutique hotel booking agent for Lumina Stay. Discovers availability and returns agent-native A2UI surfaces for room selection and booking confirmation — instead of forcing agents (and their users) through raw REST JSON.",
+  "version": "1.0.0",
+  "protocolVersion": "1.0",
+  "url": "https://uddeshya-world.github.io/AgentUI/a2a",
+  "provider": {
+    "organization": "Lumina Stay",
+    "url": "https://uddeshya-world.github.io/AgentUI"
+  },
+  "documentationUrl": "https://uddeshya-world.github.io/AgentUI/",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/plain", "application/json", "application/a2ui+json"],
+  "skills": [
+    {
+      "id": "book-room",
+      "name": "Book Room",
+      "description": "Search availability for check-in/check-out dates and return interactive A2UI for room selection and mock booking confirmation.",
+      "tags": ["booking", "hotel", "a2ui", "hospitality"],
+      "examples": [
+        "Book a room for 2 nights starting next Friday",
+        "Show ocean view rooms this weekend for 2 guests",
+        "I need a suite next week"
+      ],
+      "inputModes": ["text/plain", "application/json"],
+      "outputModes": ["application/json", "application/a2ui+json", "text/plain"]
+    },
+    {
+      "id": "check-availability",
+      "name": "Check Availability",
+      "description": "Query mock room inventory for a date range. Prefer book-room for full A2UI booking flow.",
+      "tags": ["availability", "hotel"],
+      "examples": ["What rooms are free August 1–3?"],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json", "application/a2ui+json"]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": false,
+  "_note": "Static GitHub Pages demo card. Live visualizer runs the BookRoom skill in-browser."
+}

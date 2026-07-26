@@ -15,6 +15,14 @@ npm start
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Public static demo (GitHub Pages)
+
+Live demo (no server required — mock inventory + A2UI run in the browser):
+
+**https://uddeshya-world.github.io/AgentUI/**
+
+Natural-language prompts use on-device heuristics on Pages (full Gemini needs `npm start` + `GOOGLE_API_KEY`).
+
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /` | Landing + Protocol Lens visualizer |

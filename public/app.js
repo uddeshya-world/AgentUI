@@ -3,8 +3,25 @@
  */
 
 import { renderA2UI } from "./renderer/a2ui-renderer.js";
+import {
+  buildAgentCard,
+  staticGetAvailability,
+  staticPostA2A,
+} from "./lib/static-api.js";
 
 const $ = (sel) => document.querySelector(sel);
+
+/** True on GitHub Pages / file:// (no Express). Local npm start keeps live server. */
+const USE_STATIC =
+  typeof window !== "undefined" &&
+  (window.LUMINA_STATIC === true ||
+    location.hostname.endsWith("github.io") ||
+    location.protocol === "file:");
+
+function apiPath(path) {
+  const base = (window.LUMINA_BASE || "").replace(/\/$/, "");
+  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
 const els = {
   checkIn: $("#checkIn"),
@@ -84,7 +101,22 @@ function syntaxHighlight(json) {
 async function fetchBefore() {
   readControls();
   els.beforeStatus.textContent = "fetching…";
-  const url = `/availability?checkIn=${encodeURIComponent(bookingState.checkIn)}&checkOut=${encodeURIComponent(bookingState.checkOut)}`;
+  if (USE_STATIC) {
+    const { ok, body } = staticGetAvailability(bookingState.checkIn, bookingState.checkOut);
+    const pretty = JSON.stringify(body, null, 2);
+    if (!ok) {
+      els.beforeStatus.textContent = "error";
+      els.beforeJson.textContent = pretty;
+      return;
+    }
+    els.beforeJson.innerHTML = syntaxHighlight(pretty);
+    els.beforeStatus.textContent = `${pretty.split("\n").length} lines · ${body.rooms?.length || 0} rooms · static`;
+    return;
+  }
+
+  const url = apiPath(
+    `/availability?checkIn=${encodeURIComponent(bookingState.checkIn)}&checkOut=${encodeURIComponent(bookingState.checkOut)}`
+  );
   const res = await fetch(url);
   const data = await res.json();
   if (!res.ok) {
@@ -100,7 +132,10 @@ async function fetchBefore() {
 async function fetchAgentCard() {
   setTimeline("discover");
   els.afterStatus.textContent = "discovering…";
-  const res = await fetch("/.well-known/agent-card.json");
+  if (USE_STATIC) {
+    return buildAgentCard();
+  }
+  const res = await fetch(apiPath("/.well-known/agent-card.json"));
   if (!res.ok) throw new Error("Agent Card fetch failed");
   return res.json();
 }
@@ -128,7 +163,13 @@ async function callA2A(payload) {
     },
   };
 
-  const res = await fetch("/a2a", {
+  if (USE_STATIC) {
+    const json = await staticPostA2A(body);
+    if (json.error) throw new Error(json.error.message || "A2A error");
+    return json.result;
+  }
+
+  const res = await fetch(apiPath("/a2a"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -234,7 +275,9 @@ async function runAfter({ prompt } = {}) {
       els.checkOut.value = dm.checkOut;
     }
     paintA2UI(a2ui);
-    if (meta?.gemini?.used && !meta?.gemini?.configured) {
+    if (meta?.gemini?.staticDemo && meta?.gemini?.used) {
+      // On-device NL heuristics — demo still interactive without a server
+    } else if (meta?.gemini?.used && !meta?.gemini?.configured) {
       showError("Gemini not configured on server — structured dates still work.");
     }
   } catch (err) {
